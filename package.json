@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "python3 scripts/package.py && vite",
-    "build": "python3 scripts/package.py && tsc -b && vite build",
+    "build": "python3 scripts/package.py && tsc -b && vite build && node -e \"require('node:fs').cpSync('dist/index.html', 'dist/comproments/index.html')\"",
     "lint": "eslint .",
     "preview": "vite preview"
   },

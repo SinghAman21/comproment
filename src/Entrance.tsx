@@ -15,8 +15,14 @@ export default function Entrance() {
   useLayoutEffect(() => {
     if (!playing) return;
     const scene = stage.current!;
-    const target = document.querySelector(".logo img")!.getBoundingClientRect();
-    const page = scene.nextElementSibling as HTMLElement;
+    const logo = document.querySelector<HTMLElement>(".logo")!;
+    const mark = logo.querySelector("img")!;
+    const word = logo.querySelector("span")!;
+    const target = mark.getBoundingClientRect();
+    const midX = innerWidth / 2,
+      midY = innerHeight / 2;
+    let zoom = 1,
+      centerLeft = 0;
     const cube = scene.querySelector("svg")!;
     const front = cube.querySelector("rect")!;
     const sides = cube.querySelectorAll("path");
@@ -24,7 +30,7 @@ export default function Entrance() {
     const shadow = scene.querySelector<HTMLElement>(".shadow")!;
     const size = Math.min(innerWidth / 10, innerHeight / 7, 96);
     const edge = innerWidth / 2 + size * 0.18;
-    const floor = innerHeight * 0.49;
+    const floor = innerHeight * 0.39;
     board.style.left = edge + "px";
     board.style.top = floor + "px";
     const start = performance.now();
@@ -36,31 +42,49 @@ export default function Entrance() {
     function draw(now: number) {
       const time = (now - start) / 1000;
       if (time >= 3) return finish();
-      const fall = clamp((time - 1.6) / 0.78);
-      const land = smooth((time - 2.27) / 0.64);
-      const reveal = smooth((time - 2.25) / 0.54);
-      const roll = Math.max(0, Math.min(5, time / 0.32));
+      const fall = clamp((time - 1.25) / 0.55);
+      const glide = smooth((time - 2.32) / 0.68);
+      const roll = clamp(time / 1.25) * 5;
+      // Measure after the roll so the webfont has had time to load.
+      if (time >= 1.25 && !centerLeft) {
+        zoom = Math.min(2.7, (innerWidth * 0.82) / logo.offsetWidth);
+        centerLeft = midX - (logo.offsetWidth * zoom) / 2;
+      }
+      const caught = fall === 1;
+      if (fall > 0) {
+        const settle = clamp((time - 1.8) / 0.24);
+        const kick = Math.sin(settle * 2 * Math.PI) * (1 - settle) ** 2 * 16;
+        const dx = (centerLeft - target.left) * (1 - glide);
+        const dy = (midY - target.top - target.height / 2) * (1 - glide) + kick;
+        logo.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${zoom + (1 - zoom) * glide})`;
+        logo.style.visibility = "visible";
+        const enter = smooth((time - 1.59) / 0.28);
+        word.style.opacity = String(enter);
+        word.style.transform = `translateX(${((1 - enter) * midX) / zoom}px)`;
+        mark.style.visibility = caught ? "visible" : "hidden";
+      }
+      if (caught) {
+        cube.style.visibility = "hidden";
+        scene.style.opacity = String(1 - glide);
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       const step = Math.min(4, Math.floor(roll));
       const phase = roll - step;
       // Pivot around the lower leading corner until the block clears the edge.
       const a = (phase * Math.PI) / 2;
       const x = edge + (4 - step + (Math.cos(a) - Math.sin(a)) / 2) * size;
       const y = floor - ((Math.cos(a) + Math.sin(a)) * size) / 2;
-      const angle = ((step + phase + 2 * fall + land) * -Math.PI) / 2;
+      const angle = ((roll + 3 * fall) * -Math.PI) / 2;
       const depth = 0.44 + 0.56 * fall;
       const skew = 0.5 * fall;
       const lift = 0.24 + 0.26 * fall;
-      const scale = size + (target.width / 2 - size) * land;
-      const cx = x + size * (0.22 + 0.16 * fall);
-      const cy =
-        y - 0.12 * size + (0.62 * size + 0.06 * innerHeight) * fall ** 2;
-      const bounce = Math.sin(clamp((time - 2.91) / 0.09) * Math.PI) * 2;
-      const left = cx + (target.left + target.width / 2 - cx) * land;
-      const top =
-        cy +
-        (target.top + target.height / 2 - cy) * land -
-        Math.sin(land * Math.PI) * innerHeight * 0.2 -
-        bounce;
+      const turn = smooth(fall);
+      const scale = size + ((target.width * zoom) / 2 - size) * turn;
+      const cx = x + size * 0.22;
+      const cy = y - size * 0.12;
+      const left = cx + (centerLeft + (target.width * zoom) / 2 - cx) * turn;
+      const top = cy + (midY - cy) * fall ** 2;
       cube.style.transform = `translate3d(${left}px,${top}px,0) scale(${scale / 100})`;
       const cos = Math.cos(angle),
         sin = Math.sin(angle);
@@ -100,8 +124,6 @@ export default function Entrance() {
       shadow.style.transform = `translateX(${x - edge}px) scaleX(${1 - 0.3 * Math.sin(2 * a)})`;
       board.style.transform = `translateY(${-(fall ** 2) * innerHeight * 0.7}px)`;
       board.style.opacity = String(1 - smooth(fall * 1.4));
-      page.style.transform = `translateY(${(1 - reveal) * innerHeight * 0.56}px)`;
-      scene.style.backgroundColor = `color-mix(in srgb, var(--sheet) ${100 * (1 - reveal)}%, transparent)`;
       frame = requestAnimationFrame(draw);
     }
     frame = requestAnimationFrame(draw);
@@ -109,7 +131,7 @@ export default function Entrance() {
     for (const event of ["resize", "keydown", "pointerdown", "wheel", "scroll"])
       window.addEventListener(event, finish, { signal: events.signal });
     return () => {
-      page.style.transform = "";
+      for (const el of [logo, mark, word]) el.removeAttribute("style");
       events.abort();
       cancelAnimationFrame(frame);
     };
