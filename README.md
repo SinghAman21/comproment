@@ -5,11 +5,11 @@ A React component library with interactive demos, generation prompts and standal
 ## Add a component
 
 1. Add `src/registry/<id>/App.tsx` with a default export, local imports, supporting files and `prompt.md`. The folder becomes the download's entire source directory. Keep credentials, private data and unrelated files outside it.
-2. Add an entry in `src/registry/catalog.json`. List dependencies other than React and React DOM using keys from the root package.json. Add any public assets to the packaging step in `scripts/package.py`. Add the thumbnail to `src/Drawings.tsx`.
+2. Add an entry in `src/registry/catalog.json`. List dependencies other than React and React DOM using keys from the root package.json. Add any public assets to the packaging step in `scripts/package.py`. Add a muted looping MP4 and a WebP poster in `public/previews/`, both named after the component ID.
 3. Open `/?preview=<id>` to check the isolated demo. Restart the dev server or run `python3 scripts/package.py` to refresh downloads after edits. Production builds always regenerate them.
-4. Check the catalog on desktop and mobile. Try search, filters, saving and reloading. Open each live demo and compare the clipboard text to its Prompt tab. Extract each ZIP in a fresh folder, install its dependencies, and run its build.
+4. Check the catalog on desktop and mobile. Try search, filters, saving and reloading. Open each live demo and compare the clipboard text to its expanded prompt. Extract each ZIP in a fresh folder, install its dependencies, and run its build.
 
-The catalog uses a local registry inspired by the [shadcn registry guide](https://ui.shadcn.com/docs/registry/getting-started). Each preview loads its own component in an iframe. Bookmarks and theme are stored in the browser. Clipboard access requires localhost or HTTPS. The Prompt tab supports manual copying.
+The catalog uses a local registry inspired by the [shadcn registry guide](https://ui.shadcn.com/docs/registry/getting-started). Each preview loads its own component in an iframe. Bookmarks and theme are stored in the browser. Clipboard access requires localhost or HTTPS. The document button in an expanded card supports manual copying.
 
 ## Avefold components
 

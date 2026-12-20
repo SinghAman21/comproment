@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -7,8 +13,9 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
-  Fullscreen,
+  Pause,
+  Play,
+  FileText,
   GalleryHorizontal,
   Grip,
   IdCard,
@@ -20,7 +27,8 @@ import {
   X,
 } from "lucide-react";
 import catalog from "./registry/catalog.json";
-import { Assembly, Diagram } from "./Drawings";
+import Entrance from "./Entrance";
+import { Assembly } from "./Drawings";
 import "./library.css";
 
 const prompts = import.meta.glob<string>("./registry/*/prompt.md", {
@@ -54,9 +62,14 @@ function Actions({ item, onFallback }: { item: Item; onFallback: () => void }) {
   }
   return (
     <div className="actions">
-      <button onClick={copy} aria-live="polite" className="copy">
+      <button
+        title="Copy prompt"
+        onClick={copy}
+        aria-live="polite"
+        className="copy"
+      >
         {copied ? <Check /> : <Copy />}
-        {copied ? "Copied!" : "Copy prompt"}
+        <span>{copied ? "Copied!" : "Copy prompt"}</span>
       </button>
       <a
         className="download"
@@ -65,7 +78,7 @@ function Actions({ item, onFallback }: { item: Item; onFallback: () => void }) {
         title="Download runnable source ZIP"
       >
         <Download />
-        Download
+        <span>Download</span>
       </a>
     </div>
   );
@@ -121,12 +134,94 @@ export default function App() {
   const [category, filter] = useState(categories[0]);
   const [query, search] = useState("");
   const [list, setList] = useState(false);
-  const [current, show] = useState<Item | null>(null);
-  const [guide, setGuide] = useState(false);
   const [prompt, setPrompt] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [active, expand] = useState<Item | null>(null);
+  const [paused, pause] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const cards = useRef<HTMLElement>(null);
+  const previous = useRef(new Map<HTMLElement, DOMRect>());
+  function resize(item: Item | null, keyboard = false) {
+    const before = previous.current;
+    before.clear();
+    if (!keyboard && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cards
+        .current!.querySelectorAll<HTMLElement>(".art, .caption")
+        .forEach((el) => {
+          before.set(el, el.getBoundingClientRect());
+        });
+    }
+    expand(item);
+    setPrompt(false);
+  }
+  useLayoutEffect(() => {
+    const before = previous.current;
+    cards.current!.querySelectorAll(".art, .caption").forEach((el) => {
+      el.getAnimations().forEach((a) => a.cancel());
+    });
+    const selected = cards.current!.querySelector(".expanded");
+    if (
+      selected &&
+      (selected.getBoundingClientRect().bottom > innerHeight ||
+        selected.getBoundingClientRect().top < 0)
+    ) {
+      selected.scrollIntoView({
+        block: "nearest",
+        behavior: before.size ? "smooth" : "instant",
+      });
+    }
+    const changes = Array.from(before, ([el, old]) => {
+      const rect = el.getBoundingClientRect();
+      return { el, old, rect };
+    });
+    for (const { el, old, rect } of changes) {
+      const growing = el.closest(".expanded");
+      const scale = el.matches(".art")
+        ? `scale(${old.width / rect.width}, ${old.height / rect.height})`
+        : `scaleX(${old.width / rect.width})`;
+      el.animate(
+        [
+          {
+            transform: `translate(${old.x - rect.x}px,${old.y - rect.y}px) ${scale}`,
+          },
+          { transform: "none" },
+        ],
+        {
+          duration: growing ? 285 : 220,
+          delay: growing ? 55 : 0,
+          fill: "backwards",
+          easing: "cubic-bezier(.23,1,.32,1)",
+        },
+      );
+    }
+    before.clear();
+  }, [active, list, category, onlySaved, query]);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => pause(motion.matches);
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    const videos = cards.current!.querySelectorAll("video");
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!(target instanceof HTMLVideoElement)) continue;
+        if (paused || target.closest(".expanded") || !isIntersecting || guide)
+          target.pause();
+        else target.play().catch(() => {});
+      }
+    });
+    videos.forEach((video) => observer.observe(video));
+    return () => observer.disconnect();
+  }, [active, paused, guide, category, onlySaved, saved, query]);
+
   const searchBox = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+        expand(null);
       if (
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
@@ -141,11 +236,13 @@ export default function App() {
     return () => document.removeEventListener("keydown", key);
   }, []);
   function reset(savedOnly = false) {
+    expand(null);
     setOnlySaved(savedOnly);
     filter(categories[0]);
     search("");
   }
   function toggle(id: string) {
+    if (onlySaved) expand(null);
     const key = "saved:" + id;
     if (saved.includes(id)) {
       localStorage.removeItem(key);
@@ -154,10 +251,6 @@ export default function App() {
       localStorage.setItem(key, "1");
       setSaved([...saved, id]);
     }
-  }
-  function open(item: Item, read = false) {
-    show(item);
-    setPrompt(read);
   }
   const items = catalog.filter(
     (item) =>
@@ -170,177 +263,294 @@ export default function App() {
   );
   return (
     <div className={"site" + (dark ? " night" : "")}>
-      <a className="skip" href="#components">
-        Skip to components
-      </a>
-      <header className="mast">
-        <div className="wrap bar">
-          <a className="logo" href="./">
-            <img src="/mark.svg" alt="" />
-            Comproment
-          </a>
-          <nav aria-label="Library">
-            <button aria-pressed={!onlySaved} onClick={() => reset()}>
-              Components
+      <Entrance />
+      <div className="page">
+        <a className="skip" href="#components">
+          Skip to components
+        </a>
+        <header className="mast">
+          <div className="wrap bar">
+            <a className="logo" href="./">
+              <img src="/mark.svg" alt="" />
+              <span>Comproment</span>
+            </a>
+            <nav aria-label="Library">
+              <button aria-pressed={!onlySaved} onClick={() => reset()}>
+                Components
+              </button>
+              <button aria-pressed={onlySaved} onClick={() => reset(true)}>
+                <Bookmark />
+                Saved{saved.length > 0 && " (" + saved.length + ")"}
+              </button>
+              <button onClick={() => setGuide(true)}>
+                <BookOpen />
+                Guide
+              </button>
+            </nav>
+            <label className="search">
+              <Search />
+              <input
+                type="search"
+                aria-label="Search components"
+                placeholder="Search components..."
+                ref={searchBox}
+                value={query}
+                onChange={(e) => {
+                  expand(null);
+                  search(e.target.value);
+                }}
+              />
+              <kbd>⌘ K</kbd>
+            </label>
+            <button
+              className="square theme"
+              aria-label={dark ? "Use light theme" : "Use dark theme"}
+              onClick={() => {
+                localStorage.setItem("theme", dark ? "light" : "dark");
+                setDark(!dark);
+              }}
+            >
+              {dark ? <Sun /> : <Moon />}
             </button>
-            <button aria-pressed={onlySaved} onClick={() => reset(true)}>
-              <Bookmark />
-              Saved{saved.length > 0 && " (" + saved.length + ")"}
-            </button>
-            <button onClick={() => setGuide(true)}>
-              <BookOpen />
-              Guide
-            </button>
-          </nav>
-          <label className="search">
-            <Search />
-            <input
-              type="search"
-              aria-label="Search components"
-              placeholder="Search components..."
-              ref={searchBox}
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <kbd>⌘ K</kbd>
-          </label>
-          <button
-            className="square theme"
-            aria-label={dark ? "Use light theme" : "Use dark theme"}
-            onClick={() => {
-              localStorage.setItem("theme", dark ? "light" : "dark");
-              setDark(!dark);
-            }}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
-        </div>
-      </header>
-      <main className="wrap">
-        <section className="hero">
-          <div className="intro">
-            <div className="eyebrow">
-              <i /> React + TypeScript
-            </div>
-            <h1>
-              {onlySaved ? "Saved components" : "Component Library"}
-              <span>.</span>
-            </h1>
-            <p>
-              {onlySaved
-                ? "Your bookmarked components, saved in this browser."
-                : "Preview interactive components, copy their prompts, or download the source code."}
-            </p>
           </div>
-          <Assembly />
-        </section>
-        <div className="tools" id="components">
-          <div className="filters" aria-label="Filter by category" role="group">
-            {categories.map((label, i) => {
-              const Icon = icons[i] ?? Box;
+        </header>
+        <main className="wrap">
+          <section className="hero">
+            <div className="intro">
+              <div className="eyebrow">
+                <i /> React + TypeScript
+              </div>
+              <h1>
+                {onlySaved ? "Saved components" : "Component Library"}
+                <span>.</span>
+              </h1>
+              <p>
+                {onlySaved
+                  ? "Your bookmarked components, saved in this browser."
+                  : "Preview interactive components, copy their prompts, or download the source code."}
+              </p>
+            </div>
+            <Assembly />
+          </section>
+          <div className="tools" id="components">
+            <div
+              className="filters"
+              aria-label="Filter by category"
+              role="group"
+            >
+              {categories.map((label, i) => {
+                const Icon = icons[i] ?? Box;
+                return (
+                  <button
+                    key={label}
+                    aria-pressed={category === label}
+                    onClick={() => {
+                      expand(null);
+                      filter(label);
+                    }}
+                  >
+                    <Icon />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              className="square playback"
+              aria-label={paused ? "Play previews" : "Pause previews"}
+              title={paused ? "Play previews" : "Pause previews"}
+              onClick={() => pause(!paused)}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+            <div className="views" role="group" aria-label="Layout">
+              <button
+                aria-pressed={!list}
+                onClick={() => {
+                  expand(null);
+                  setList(false);
+                }}
+                aria-label="Grid view"
+              >
+                <LayoutGrid />
+              </button>
+              <button
+                aria-pressed={list}
+                onClick={() => {
+                  expand(null);
+                  setList(true);
+                }}
+                aria-label="List view"
+              >
+                <List />
+              </button>
+            </div>
+          </div>
+          <section
+            ref={cards}
+            className={"cards" + (list ? " list" : "")}
+            aria-label="Components"
+          >
+            {items.map((item) => {
+              const marked = saved.includes(item.id);
+              const opened = active === item;
+              function togglePreview(e: React.MouseEvent) {
+                e.currentTarget
+                  .closest("article")
+                  ?.querySelector<HTMLButtonElement>("h2 button")
+                  ?.focus({ preventScroll: true });
+                resize(opened ? null : item, e.detail === 0);
+              }
               return (
-                <button
-                  key={label}
-                  aria-pressed={category === label}
-                  onClick={() => filter(label)}
-                >
-                  <Icon />
-                  {label}
-                </button>
+                <article key={item.id} className={opened ? "expanded" : ""}>
+                  <div className="art">
+                    <video
+                      muted
+                      loop
+                      playsInline
+                      preload="none"
+                      aria-hidden="true"
+                      poster={`/previews/${item.id}.webp`}
+                      src={`/previews/${item.id}.mp4`}
+                    />
+                    {opened ? (
+                      <iframe
+                        title={item.name + " preview"}
+                        src={
+                          preview(item) +
+                          (item.id === "dot-field" ? "#dark" : "")
+                        }
+                        onLoad={(e) => {
+                          const frame = e.currentTarget;
+                          const root =
+                            frame.contentDocument?.getElementById("root");
+                          if (!root || root.childElementCount)
+                            frame.classList.add("ready");
+                          else {
+                            const observer = new MutationObserver(() => {
+                              frame.classList.add("ready");
+                              observer.disconnect();
+                            });
+                            observer.observe(root, { childList: true });
+                          }
+                          frame.contentWindow?.addEventListener(
+                            "keydown",
+                            (event) => {
+                              if (
+                                event.key === "Escape" &&
+                                !frame.contentDocument?.querySelector(
+                                  "[data-detail]",
+                                )
+                              ) {
+                                frame
+                                  .closest("article")
+                                  ?.querySelector("button")
+                                  ?.focus();
+                                expand(null);
+                              }
+                            },
+                          );
+                        }}
+                      />
+                    ) : (
+                      <button
+                        className="cover"
+                        aria-expanded={false}
+                        aria-label={"Preview " + item.name}
+                        onClick={togglePreview}
+                      />
+                    )}
+                  </div>
+                  <div className="caption">
+                    <h2>
+                      <button aria-expanded={opened} onClick={togglePreview}>
+                        {item.name}
+                      </button>
+                    </h2>
+                    <button
+                      className="pin"
+                      aria-label={"Save " + item.name}
+                      aria-pressed={marked}
+                      onClick={() => toggle(item.id)}
+                    >
+                      <Bookmark fill={marked ? "currentColor" : "none"} />
+                    </button>
+                    <a
+                      className="square"
+                      href={preview(item)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={"Open full preview of " + item.name}
+                    >
+                      <ArrowUpRight />
+                    </a>
+                    {opened && (
+                      <button
+                        className="square"
+                        onClick={togglePreview}
+                        aria-label="Close preview"
+                      >
+                        <X />
+                      </button>
+                    )}
+                    {opened && <p>{item.hint}</p>}
+                    <Actions
+                      item={item}
+                      onFallback={() => {
+                        expand(item);
+                        setPrompt(true);
+                      }}
+                    />
+                    {opened && (
+                      <button
+                        className="square"
+                        aria-label="Read prompt"
+                        onClick={() => setPrompt(true)}
+                      >
+                        <FileText />
+                      </button>
+                    )}
+                  </div>
+                </article>
               );
             })}
-          </div>
-          <div className="views" role="group" aria-label="Layout">
-            <button
-              aria-pressed={!list}
-              onClick={() => setList(false)}
-              aria-label="Grid view"
-            >
-              <LayoutGrid />
-            </button>
-            <button
-              aria-pressed={list}
-              onClick={() => setList(true)}
-              aria-label="List view"
-            >
-              <List />
-            </button>
-          </div>
-        </div>
-        <section
-          className={"cards" + (list ? " list" : "")}
-          aria-label="Components"
-        >
-          {items.map((item) => {
-            const marked = saved.includes(item.id);
-            return (
-              <article key={item.id}>
-                <button
-                  className="art"
-                  aria-label={"Preview " + item.name}
-                  onClick={() => open(item)}
-                >
-                  <span className="fig">FIG. 0{catalog.indexOf(item) + 1}</span>
-                  <Diagram id={item.id} />
-                  <span className="previewLabel">
-                    <Fullscreen />
-                    Live preview
-                  </span>
-                </button>
-                <button
-                  className="pin"
-                  aria-label={"Save " + item.name}
-                  aria-pressed={marked}
-                  onClick={() => toggle(item.id)}
-                >
-                  <Bookmark fill={marked ? "currentColor" : "none"} />
-                </button>
-                <h2>
-                  <button onClick={() => open(item)}>
-                    {item.name}
-                    <ArrowUpRight />
-                  </button>
-                </h2>
-                <Actions item={item} onFallback={() => open(item, true)} />
-              </article>
-            );
-          })}
-        </section>
-        {!items.length && (
-          <div className="empty">
-            <h2>
-              {onlySaved && !saved.length
-                ? "No saved components yet"
-                : "No matching components"}
-            </h2>
-            <p>
-              {onlySaved && !saved.length
-                ? "Use the bookmark on a component to save it here."
-                : "Try another search or clear the filters."}
-            </p>
-            <button onClick={() => reset()}>Show all components</button>
-          </div>
-        )}
-      </main>
-      <footer className="wrap">
-        <span>Comproment</span>
-        <button onClick={() => setGuide(true)}>
-          Usage guide <ArrowUpRight />
-        </button>
-      </footer>
+          </section>
+          {!items.length && (
+            <div className="empty">
+              <h2>
+                {onlySaved && !saved.length
+                  ? "No saved components yet"
+                  : "No matching components"}
+              </h2>
+              <p>
+                {onlySaved && !saved.length
+                  ? "Use the bookmark on a component to save it here."
+                  : "Try another search or clear the filters."}
+              </p>
+              <button onClick={() => reset()}>Show all components</button>
+            </div>
+          )}
+        </main>
+        <footer className="wrap">
+          <span>Comproment</span>
+          <button onClick={() => setGuide(true)}>
+            Usage guide <ArrowUpRight />
+          </button>
+        </footer>
+      </div>
       {guide && (
         <Modal title="Usage guide" onClose={() => setGuide(false)}>
           <div className="guide">
             <h3>01&emsp;Preview a component</h3>
             <p>
-              Open a drawing or title to try the live React component. Use the
+              Select a card or title to try the component in place. Use the
               arrow in the preview to open it in a separate tab.
             </p>
             <h3>02&emsp;Recreate it from the prompt</h3>
             <p>
               Choose Copy prompt and paste it into your coding assistant. The
-              Prompt tab lets you read or select the text manually. Some prompts
-              describe reference recordings. These are not included.
+              document button lets you read or select the text manually. Some
+              prompts describe reference recordings. These are not included.
             </p>
             <h3>03&emsp;Run the source</h3>
             <p>
@@ -356,38 +566,14 @@ export default function App() {
           </div>
         </Modal>
       )}
-      {current && (
-        <Modal title={current.name} onClose={() => show(null)}>
-          <div className="tabs">
-            <button aria-pressed={!prompt} onClick={() => setPrompt(false)}>
-              Preview
-            </button>
-            <button aria-pressed={prompt} onClick={() => setPrompt(true)}>
-              Prompt
-            </button>
-            <a
-              href={preview(current)}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Open full preview"
-            >
-              <ExternalLink />
-            </a>
-          </div>
-          {prompt ? (
-            <textarea
-              readOnly
-              aria-label="Component prompt"
-              onFocus={(e) => e.target.select()}
-              value={promptFor(current)}
-            />
-          ) : (
-            <iframe src={preview(current)} title={current.name + " preview"} />
-          )}
-          <div className="bottom">
-            <p>{current.hint}</p>
-            <Actions item={current} onFallback={() => setPrompt(true)} />
-          </div>
+      {active && prompt && (
+        <Modal title={active.name + " prompt"} onClose={() => setPrompt(false)}>
+          <textarea
+            readOnly
+            aria-label="Component prompt"
+            onFocus={(e) => e.target.select()}
+            value={promptFor(active)}
+          />
         </Modal>
       )}
     </div>
