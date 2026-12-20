@@ -1,0 +1,33 @@
+[
+  {
+    "id": "hanging-id",
+    "name": "Hanging ID Card",
+    "category": "Cards",
+    "hint": "Drag the badge to swing it or flip it to reveal the back.",
+    "dependencies": ["lucide-react"]
+  },
+  {
+    "id": "dot-field",
+    "name": "Interactive Dot Grid",
+    "category": "Backgrounds",
+    "hint": "Move your pointer across the dots to push them apart.",
+    "dependencies": []
+  },
+  {
+    "id": "filmstrip",
+    "name": "Filmstrip Carousel",
+    "category": "Carousels",
+    "hint": "Scroll or drag to browse. Click an image to expand it.",
+    "dependencies": [
+      "@fontsource/anton",
+      "class-variance-authority",
+      "tailwind-merge",
+      "embla-carousel-react",
+      "gsap",
+      "three",
+      "@types/three",
+      "@tailwindcss/vite",
+      "tailwindcss"
+    ]
+  }
+]

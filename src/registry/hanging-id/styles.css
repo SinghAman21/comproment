@@ -1,0 +1,206 @@
+@font-face { font-family: Poppins; src: url('./fonts/poppins-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Poppins; src: url('./fonts/poppins-latin-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Poppins; src: url('./fonts/poppins-latin-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: Poppins; src: url('./fonts/poppins-latin-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Poppins; src: url('./fonts/poppins-latin-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Poppins,sans-serif;background:#f1ebe6;--background:#f1ebe6;--foreground:#172820;line-height:1.5}
+ul{list-style:none}a{color:inherit;text-decoration:none}img,svg{display:block}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;font:inherit;font-weight:500}
+button svg{width:16px}
+.controls, nav, .location, ul, a {
+  display: flex;
+  align-items: center;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+#root button {
+  cursor: pointer;
+  height: 44px;
+  padding-inline: 17px;
+  font-size: 14px;
+  border-radius: 30px;
+  transition: translate .18s, background-color .18s;
+  pointer-events: auto;
+}
+#root button:hover { translate: 0 -2px; filter: brightness(.94) }
+#root button:active { translate: 0 1px }
+#root :focus-visible { outline: 3px solid #568cd9; outline-offset: 4px }
+.lanyard {
+  position: relative;
+  height: max(100svh, 540px);
+  overflow: hidden;
+  user-select: none;
+}
+.lanyard > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.badge-body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 50% 0;
+  touch-action: pan-y pinch-zoom;
+  container-type: inline-size;
+  will-change: transform;
+}
+.clip {
+  position: absolute;
+  left: 46.5%;
+  width: 7%;
+  height: 16.5cqw;
+  z-index: 1;
+  pointer-events: none;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+.clasp {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.6cqw 1.6cqw 1cqw 1cqw;
+  background:
+    linear-gradient(105deg, transparent 32%, #fffa 50%, transparent 66%) var(--glint,50%) 0 / 230% 100%,
+    linear-gradient(90deg, #383d42, #f2f6f8 8%, #798087 16%, #d8dce0 27%, #a3a9af 70%, #51555b 86%, #efefea 94%, #393e44);
+  box-shadow: inset 0 1px 1px white, inset 0 -2px 2px #272b30, 0 2px 3px #0007;
+  transform: translateZ(.9cqw);
+  backface-visibility: hidden;
+}
+.clasp.rear { transform: rotateY(180deg) translateZ(.9cqw) }
+.clasp::before {
+  content: '';
+  position: absolute;
+  inset: 20% 13% 8%;
+  border-radius: .5cqw .5cqw 1.4cqw 1.4cqw;
+  background:
+    linear-gradient(165deg, #20262b88, transparent 25%, #fff8 55%, transparent 76%, #171d2399),
+    linear-gradient(90deg, #64696e, #f3f5f7 16%, #a6afb8 68%, #e2e6e8 92%, #62676c);
+  box-shadow: 0 1px 1px #15191c, inset 0 -2px 1px #ffffff8c;
+}
+.clasp::after {
+  content: '';
+  position: absolute;
+  width: 2.8cqw;
+  aspect-ratio: 1;
+  left: 30%;
+  bottom: 21%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, white, #9da5ad 39%, #373d42 53%, #171d22 61%, #e8edf2 72%);
+  box-shadow: 0 1px 1px #fffc, 0 -1px 1px #24282b;
+}
+.hinge {
+  position: absolute;
+  inset: 5% -9% auto;
+  height: 3.2cqw;
+  border-radius: .8cqw;
+  background:
+    linear-gradient(90deg, #0005, transparent 9% 19%, #2229 22%, #fff8 25%, transparent 28% 72%, #2229 75%, #fff9 78%, transparent 81% 92%, #0005),
+    linear-gradient(#474e54, #fdfdfc 20%, #cfd6df 42%, #444951 79%, #919ba0);
+  box-shadow: 0 1px 2px #0009;
+  transform: translateZ(1.1cqw);
+}
+.hinge.rear { transform: rotateY(180deg) translateZ(1.1cqw) }
+/* The strap clamp shares the lower clip's metal, hinge and rivet. */
+.upper-buckle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  container-type: inline-size;
+  transform-origin: 50% 0;
+}
+.upper-buckle .clasp {
+  inset: -3cqw 44.5% auto;
+  height: 11cqw;
+}
+.upper-buckle .clasp::after { left: calc(50% - 1.4cqw) }
+.upper-buckle .hinge { inset: -3.5cqw 43% auto }
+.upper-buckle::before {
+  content: '';
+  position: absolute;
+  inset: -7cqw 44% auto;
+  height: 6cqw;
+  border: 1.2cqw solid;
+  border-color: transparent;
+  background: linear-gradient(#252629, #101113) padding-box,
+    linear-gradient(#50565d, #fff 9%, #858c95 19%, #424951 28%, transparent 32%) border-box,
+    linear-gradient(90deg, #454b52, white 5%, #676e76 10%, #676e76 90%, white 95%, #454b52) border-box;
+  border-radius: 1.8cqw;
+  box-shadow: inset 0 1px 2px #111a, 0 -1px 1px #565b60;
+}
+.clip i {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1.8cqw;
+  border-radius: .7cqw;
+  background: linear-gradient(#565961, #f9fafb 12%, #787d83 35%, #383b40 84%, #b0b5ba);
+  transform: translateX(-50%) rotateY(90deg) translateZ(3.35cqw);
+}
+.clip i + i { transform: translateX(-50%) rotateY(-90deg) translateZ(3.35cqw) }
+.rotor { position: absolute; inset: 0; transform-origin: 50% 0 }
+.rotor[data-face="back"] .front,
+.rotor:not([data-face="back"]) .reverse { visibility: hidden }
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  border-radius: 6cqw;
+  background: linear-gradient(135deg,#2b2c31,#151619 57%,#202125);
+  color: #faf9f6;
+  padding: 0 8cqw;
+  box-shadow: inset 0 1px 2px #ffffff50, inset 0 -2px 2px #0007, 0 3px 4px #0003, 0 20px 36px -12px #17141166;
+}
+.face::before {
+  content: '';
+  position: absolute;
+  width: 20%;
+  height: 3.5cqw;
+  top: 5cqw;
+  left: 40%;
+  background: var(--background);
+  border-radius: 99px;
+  box-shadow: inset 0 2px 3px #0009, 0 1px #ffffff71;
+}
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(105deg,transparent 35%,#ffffff13 50%,transparent 65%) var(--lyd-shine,50%) 0 / 250% 100% no-repeat, rgb(0 0 0 / var(--lyd-dim,0));
+}
+.wordmark { display: flex; align-items: center; justify-content: center; gap: 3cqw; position: relative; margin: 21cqw 1cqw 0; height: 18cqw; filter: drop-shadow(0 2px 1px #0008) }
+.wordmark img { width: auto; height: auto; max-width: 100%; max-height: 100%; min-width: 0; object-fit: contain; pointer-events: none }
+.wordmark canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.wordmark span { font-size: 10cqw; font-weight: 600 }
+.waves { width: 100cqw; margin: 1cqw -8cqw 2cqw; stroke: #cccdd6; stroke-width: .58; opacity: .56; fill: none }
+h1, h2 { font-size: 12.8cqw; letter-spacing: -.055em; font-weight: 600; line-height: 1.06 }
+.role { font-size: 5.5cqw; margin-top: 1.5cqw; letter-spacing: -.025em }
+.location { font-size: 4.4cqw; gap: 1.5cqw; color: #c1c1c7; margin-top: 3.5cqw }
+.location svg { width: 4.5cqw; height: 4.5cqw }
+ul {
+  justify-content: space-between;
+  margin-top: 6cqw;
+  border-top: 1px solid #ffffff38;
+  padding-top: 5cqw;
+  font-size: 4.3cqw;
+  font-weight: 500;
+}
+li + li::before { content: '/'; margin-right: 6cqw; color: #9f9fa3 }
+.reverse { display: flex; flex-direction: column; justify-content: center; gap: 5cqw; padding-top: 7cqw; font-size: 4.8cqw }
+.reverse h2 { font-size: 10.6cqw }
+.reverse .eyebrow { color: #c1c1c7 }
+.contact a { user-select: text; font-size: 5.6cqw; letter-spacing: -.04em }
+#root .contact button { margin-top: 2cqw; width: 100%; color: #191a1d; background: #faf9f6 }
+nav { border-top: 1px solid #ffffff38; padding-top: 3cqw; justify-content: space-between }
+nav a { text-decoration: underline; text-underline-offset: 4px }
+a { gap: 4px; cursor: pointer; min-height: 44px }
+a:hover { text-decoration: underline; text-underline-offset: 4px }
+a svg { width: 17px }
+.controls { position: absolute; inset: auto 0 26px; justify-content: center; gap: 20px; font-size: 14px; pointer-events: none }
+#root .controls button { color: var(--background); background: var(--foreground) }
+@media(prefers-reduced-motion: reduce) {
+  #root button { transition: none; translate: none }
+}

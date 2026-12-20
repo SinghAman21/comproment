@@ -1,0 +1,16 @@
+#root { isolation: isolate; color: #262628; --dot: #e5dfda }
+.dark #root { color: #edf5ee; --dot: #344139 }
+.dots {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#efe9e4, transparent 55px);
+}
+.dark .dots { background: none }
+.dots:not(.ready) { background: radial-gradient(circle, var(--dot) 1px, transparent 1.6px) 0 0 / 24px 24px }
+body { margin:0; background:#f1ebe6; }
+.dark body { background:#17201b; }
+button { position:fixed; bottom:20px; right:20px; padding:10px 14px; border-radius:6px; border:1px solid #8886; background:#fafafa; cursor:pointer; }
