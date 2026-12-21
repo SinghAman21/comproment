@@ -28,6 +28,8 @@ for item in json.loads((registry / 'catalog.json').read_text()):
         for file in sorted(folder.rglob('*')):
             if file.is_file() and not file.name.startswith('.'):
                 archive.write(file, 'src' / file.relative_to(folder))
+        if slug == 'keyboard':
+            archive.write('public/keypress.wav')
         if slug == 'filmstrip':
             for file in sorted(Path('public/photos').glob('*')):
                 archive.write(file)

@@ -15,7 +15,6 @@ export function mountGallery(
   const buttons = Array.from(root.querySelectorAll("button"));
   const images = buttons.map((b) => b.querySelector("img")!);
   const section = root.querySelector("section")!;
-  const ruler = root.querySelector<HTMLElement>(".ruler")!;
   const rows = section.querySelectorAll<HTMLElement>("dl div,p,a");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const mobile = matchMedia("(max-width:850px),(max-aspect-ratio:1/1)");
@@ -31,6 +30,8 @@ export function mountGallery(
   const invalidate = () => {
     dirty = true;
   };
+  const settings = new MutationObserver(invalidate);
+  settings.observe(root, { attributeFilter: ["data-height", "data-wave"] });
   api.on("scroll", invalidate).on("reInit", invalidate);
   window.addEventListener("resize", invalidate, { signal });
   root.addEventListener("focusout", invalidate, { signal });
@@ -144,6 +145,7 @@ export function mountGallery(
     const engine = api.internalEngine();
     const pitch = mobile.matches ? 0.15 : 0.0509;
     const amount = state.expand;
+    const sliceHeight = Number(root.dataset.height) / 100;
     if (selected < 0 || closing) {
       const distance = engine.limit.constrain(engine.offsetLocation.get());
       if (last) {
@@ -160,7 +162,7 @@ export function mountGallery(
     if ((selected < 0 || closing) && Math.abs(speed) > 0.001) dirty = true;
     const strength = motion.matches
       ? 0
-      : smooth((Math.abs(speed) - 0.08) / 1.27);
+      : Number(root.dataset.wave) * smooth((Math.abs(speed) - 0.08) / 1.27);
     const direction = Math.tanh(speed);
     const peak = 0.5 - 0.035 * direction;
     const tilt = 0.05 * direction * strength;
@@ -186,13 +188,14 @@ export function mountGallery(
       const width = right - left,
         cx = (left + right) / 2;
       const height = mix(
-        (0.31 * (lift(a) + lift(b))) / 2,
+        (sliceHeight * (lift(a) + lift(b))) / 2,
         mobile.matches ? 0.36 : 0.5,
         amount,
       );
       // The leading edge comes forward on fast flicks, reversing with travel.
       const slope =
-        ((0.155 * (lift(b) - lift(a))) / height + tilt * bell(base)) *
+        (((sliceHeight / 2) * (lift(b) - lift(a))) / height +
+          tilt * bell(base)) *
         (1 - amount);
       Object.assign(bounds[i], { cx, width, height, slope });
       const hit =
@@ -246,8 +249,6 @@ export function mountGallery(
       }
     }
     root.style.cursor = hover >= 0 || selected >= 0 ? "pointer" : "grab";
-    ruler.style.transform =
-      "scaleY(" + (1 + strength * 0.6 * (1 - amount)) + ")";
     if (selected >= 0) {
       root.classList.toggle(
         "light",
@@ -385,6 +386,7 @@ export function mountGallery(
   gsap.ticker.add(tick);
   return () => {
     api.off("scroll", invalidate).off("reInit", invalidate);
+    settings.disconnect();
     controller.abort();
     gsap.ticker.remove(tick);
     timeline.kill();

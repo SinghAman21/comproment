@@ -9,10 +9,6 @@ main {
     500 clamp(10px, 0.66vw, 15px)/1.23 Arial,
     sans-serif;
 }
-header,
-footer {
-  padding: 0 max(1vw, 16px);
-}
 svg text {
   font-family: Anton, sans-serif;
   fill: currentColor;
@@ -26,13 +22,8 @@ svg text {
   height: auto;
   border-radius: 0;
 }
-nav a {
-  display: block;
-}
-nav a:hover {
-  text-decoration: underline;
-}
 .ruler {
+  top: 6%;
   position: absolute;
   left: 50%;
   translate: -50%;
@@ -132,8 +123,7 @@ dt {
   width: 7px;
 }
 .light .details,
-.light footer,
-.light header {
+.light .ruler {
   color: #272525;
 }
 @media (max-width: 850px), (max-aspect-ratio: 1/1) {
@@ -159,7 +149,7 @@ dt {
     transform-origin: center;
   }
   .ruler {
-    width: 34vw;
+    width: max(34vw, 158px);
   }
 }
 @media (max-height: 560px) {

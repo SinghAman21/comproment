@@ -1,0 +1,65 @@
+.machine {
+  overflow: visible;
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.machine text {
+  font: 500 21px var(--mono);
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+.machine .engraved {
+  font: 500 12px var(--mono);
+  letter-spacing: 0.24em;
+}
+.switch {
+  --key: var(--sheet);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.switch[aria-pressed="true"] {
+  --key: var(--orange);
+}
+.switch:focus {
+  outline: none;
+}
+.switch:focus-visible .key-rim {
+  stroke-width: 5;
+}
+.stem {
+  transform-origin: 0 232px;
+}
+.cap {
+  transform: translateY(var(--rest-y));
+}
+.cap,
+.stem {
+  transition: transform 175ms cubic-bezier(0.2, 1.28, 0.36, 1);
+}
+.cap path {
+  transition: fill 150ms;
+}
+.night .switch[aria-pressed="true"] .cap {
+  --ink: #191a18;
+}
+.machine .switch[data-down] .cap {
+  transform: translateY(168px);
+}
+.machine .switch[data-down] .stem {
+  transform: scaleY(0.06);
+}
+.switch[data-down] .cap,
+.switch[data-down] .stem {
+  transition: transform 55ms cubic-bezier(0.35, 0, 0.6, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .machine .switch :is(.cap, .stem, .cap path) {
+    transition: none;
+  }
+}

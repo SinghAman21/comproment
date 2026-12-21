@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowUpRight,
   Bookmark,
@@ -19,11 +20,17 @@ import {
   GalleryHorizontal,
   Grip,
   IdCard,
+  Keyboard,
+  RotateCcw,
+  SlidersHorizontal,
   LayoutGrid,
   List,
   Search,
   X,
 } from "lucide-react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { controls, type Control } from "./registry/controls";
 import catalog from "./registry/catalog.json";
 import Site from "./Site";
 import { Assembly } from "./Drawings";
@@ -40,9 +47,15 @@ const categories = [
   "All components",
   ...new Set(catalog.map((item) => item.category)),
 ];
-const icons = [Box, IdCard, Grip, GalleryHorizontal];
+const icons = [Box, IdCard, Grip, GalleryHorizontal, Keyboard];
 
-function Actions({ item, onFallback }: { item: Item; onFallback: () => void }) {
+function CopyPrompt({
+  item,
+  onFallback,
+}: {
+  item: Item;
+  onFallback: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -58,26 +71,70 @@ function Actions({ item, onFallback }: { item: Item; onFallback: () => void }) {
     }
   }
   return (
-    <div className="actions">
-      <button
-        title="Copy prompt"
-        onClick={copy}
-        aria-live="polite"
-        className="copy"
-      >
-        {copied ? <Check /> : <Copy />}
-        <span>{copied ? "Copied!" : "Copy prompt"}</span>
-      </button>
-      <a
-        className="download"
-        href={`/downloads/${item.id}.zip`}
-        download
-        title="Download runnable source ZIP"
-      >
-        <Download />
-        <span>Download</span>
-      </a>
-    </div>
+    <button
+      title="Copy prompt"
+      onClick={copy}
+      aria-live="polite"
+      className="copy"
+    >
+      {copied ? <Check /> : <Copy />}
+      <span>{copied ? "Copied!" : "Copy prompt"}</span>
+    </button>
+  );
+}
+
+function DownloadSource({ item }: { item: Item }) {
+  return (
+    <a
+      className="download"
+      href={`/downloads/${item.id}.zip`}
+      download
+      title="Download runnable source ZIP"
+    >
+      <Download />
+      <span>Download</span>
+    </a>
+  );
+}
+
+function PromptReader({ item }: { item: Item }) {
+  const [raw, showRaw] = useState(false);
+  const source = promptFor(item);
+  return (
+    <>
+      <div className="prompt-bar">
+        <div className="views">
+          <button aria-pressed={!raw} onClick={() => showRaw(false)}>
+            Read
+          </button>
+          <button aria-pressed={raw} onClick={() => showRaw(true)}>
+            Markdown
+          </button>
+        </div>
+        <div className="actions">
+          <CopyPrompt
+            item={item}
+            onFallback={() => {
+              showRaw(true);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLTextAreaElement>("dialog textarea")
+                  ?.select(),
+              );
+            }}
+          />
+        </div>
+      </div>
+      {raw ? (
+        <textarea readOnly aria-label="Component prompt" value={source} />
+      ) : (
+        <div className="prose" tabIndex={0}>
+          <Markdown remarkPlugins={[remarkGfm]}>
+            {source.replace(/^# .+\n/, "")}
+          </Markdown>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -107,7 +164,10 @@ function Modal({
     >
       <div className="window">
         <div className="dialog-heading">
-          <h2>{title}</h2>
+          <h2>
+            <FileText />
+            {title}
+          </h2>
           <button className="square" onClick={onClose} aria-label="Close">
             <X />
           </button>
@@ -115,6 +175,107 @@ function Modal({
         {children}
       </div>
     </dialog>
+  );
+}
+
+function LivePreview({ item, close }: { item: Item; close: () => void }) {
+  const [ready, setReady] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [values, setValues] = useState<Record<string, Control["value"]>>({});
+  useEffect(() => {
+    if (!ready) return;
+    frameRef.current?.contentWindow?.dispatchEvent(
+      new CustomEvent("preview-props", { detail: values }),
+    );
+  }, [ready, values]);
+  return (
+    <>
+      <iframe
+        className={ready ? "ready" : ""}
+        ref={frameRef}
+        title={item.name + " preview"}
+        src={preview(item) + (item.id === "dot-field" ? "#dark" : "")}
+        onLoad={(e) => {
+          const frame = e.currentTarget;
+          const root = frame.contentDocument?.getElementById("root");
+          if (!root || root.childElementCount) setReady(true);
+          else {
+            const observer = new MutationObserver(() => {
+              setReady(true);
+              observer.disconnect();
+            });
+            observer.observe(root, { childList: true });
+          }
+          frame.contentWindow?.addEventListener("keydown", (event) => {
+            if (
+              event.key === "Escape" &&
+              !frame.contentDocument?.querySelector("[data-detail]")
+            ) {
+              frame
+                .closest("article")
+                ?.querySelector<HTMLButtonElement>("h2 button")
+                ?.focus({ preventScroll: true });
+              close();
+            }
+          });
+        }}
+      />
+
+      <section className="props" aria-label="Live props">
+        <div>
+          <SlidersHorizontal /> Props
+          <button onClick={() => setValues({})}>
+            <RotateCcw /> Reset
+          </button>
+        </div>
+        {controls[item.id]?.map(
+          ({ name, description, value, min, max, step, unit }) => {
+            const current = values[name] ?? value;
+            function update(next: Control["value"]) {
+              setValues({ ...values, [name]: next });
+            }
+            return (
+              <label key={name}>
+                <code>{name}</code>
+                {typeof current === "boolean" ? (
+                  <input
+                    aria-label={name}
+                    type="checkbox"
+                    checked={current}
+                    onChange={(e) => update(e.target.checked)}
+                  />
+                ) : typeof current === "number" ? (
+                  <>
+                    <span>
+                      {current}
+                      {unit}
+                    </span>
+                    <input
+                      aria-label={name}
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={step}
+                      value={current}
+                      onChange={(e) => update(e.target.valueAsNumber)}
+                    />
+                  </>
+                ) : (
+                  <input
+                    aria-label={name}
+                    type="text"
+                    maxLength={max}
+                    value={current}
+                    onChange={(e) => update(e.target.value)}
+                  />
+                )}
+                <small>{description}</small>
+              </label>
+            );
+          },
+        )}
+      </section>
+    </>
   );
 }
 
@@ -128,7 +289,7 @@ export default function App() {
   const [category, filter] = useState(categories[0]);
   const [query, search] = useState("");
   const [list, setList] = useState(false);
-  const [prompt, setPrompt] = useState(false);
+  const [prompt, setPrompt] = useState<Item | null>(null);
   const [guide, setGuide] = useState(false);
   const [active, expand] = useState<Item | null>(null);
   const [paused, pause] = useState(
@@ -139,7 +300,31 @@ export default function App() {
   function resize(item: Item | null, keyboard = false) {
     const before = previous.current;
     before.clear();
-    if (!keyboard && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const closing = cards.current?.querySelector<HTMLElement>(".expanded");
+    if (
+      !item &&
+      closing &&
+      motion &&
+      document.startViewTransition &&
+      CSS.supports("view-transition-name: match-element")
+    ) {
+      // Snapshot the iframe and the surrounding grid before unmounting the preview.
+      const root = document.documentElement;
+      if (root.classList.contains("closing-preview")) return;
+      root.classList.add("closing-preview");
+      closing.style.viewTransitionName = "preview";
+      const transition = document.startViewTransition(() => {
+        flushSync(() => expand(null));
+        closing.scrollIntoView({ block: "nearest", behavior: "instant" });
+      });
+      void transition.finished.finally(() => {
+        closing.style.viewTransitionName = "";
+        root.classList.remove("closing-preview");
+      });
+      return;
+    }
+    if (motion && (!keyboard || !item)) {
       cards
         .current!.querySelectorAll<HTMLElement>(".art, .caption")
         .forEach((el) => {
@@ -147,7 +332,7 @@ export default function App() {
         });
     }
     expand(item);
-    setPrompt(false);
+    setPrompt(null);
   }
   useLayoutEffect(() => {
     const before = previous.current;
@@ -202,20 +387,28 @@ export default function App() {
     const observer = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
         if (!(target instanceof HTMLVideoElement)) continue;
-        if (paused || target.closest(".expanded") || !isIntersecting || guide)
+        if (
+          paused ||
+          target.closest(".expanded") ||
+          !isIntersecting ||
+          guide ||
+          prompt
+        )
           target.pause();
         else target.play().catch(() => {});
       }
     });
     videos.forEach((video) => observer.observe(video));
     return () => observer.disconnect();
-  }, [active, paused, guide, category, onlySaved, saved, query]);
+  }, [active, paused, guide, prompt, category, onlySaved, saved, query]);
 
   const searchBox = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === "Escape" && !document.querySelector("dialog[open]"))
-        expand(null);
+        cards.current
+          ?.querySelector<HTMLButtonElement>(".expanded h2 button")
+          ?.click();
       if (
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
@@ -395,43 +588,7 @@ export default function App() {
                     src={`/previews/${item.id}.mp4`}
                   />
                   {opened ? (
-                    <iframe
-                      title={item.name + " preview"}
-                      src={
-                        preview(item) + (item.id === "dot-field" ? "#dark" : "")
-                      }
-                      onLoad={(e) => {
-                        const frame = e.currentTarget;
-                        const root =
-                          frame.contentDocument?.getElementById("root");
-                        if (!root || root.childElementCount)
-                          frame.classList.add("ready");
-                        else {
-                          const observer = new MutationObserver(() => {
-                            frame.classList.add("ready");
-                            observer.disconnect();
-                          });
-                          observer.observe(root, { childList: true });
-                        }
-                        frame.contentWindow?.addEventListener(
-                          "keydown",
-                          (event) => {
-                            if (
-                              event.key === "Escape" &&
-                              !frame.contentDocument?.querySelector(
-                                "[data-detail]",
-                              )
-                            ) {
-                              frame
-                                .closest("article")
-                                ?.querySelector("button")
-                                ?.focus();
-                              expand(null);
-                            }
-                          },
-                        );
-                      }}
-                    />
+                    <LivePreview item={item} close={() => resize(null)} />
                   ) : (
                     <button
                       className="cover"
@@ -447,23 +604,6 @@ export default function App() {
                       {item.name}
                     </button>
                   </h2>
-                  <button
-                    className="pin"
-                    aria-label={"Save " + item.name}
-                    aria-pressed={marked}
-                    onClick={() => toggle(item.id)}
-                  >
-                    <Bookmark fill={marked ? "currentColor" : "none"} />
-                  </button>
-                  <a
-                    className="square"
-                    href={preview(item)}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={"Open full preview of " + item.name}
-                  >
-                    <ArrowUpRight />
-                  </a>
                   {opened && (
                     <button
                       className="square"
@@ -473,23 +613,39 @@ export default function App() {
                       <X />
                     </button>
                   )}
-                  {opened && <p>{item.hint}</p>}
-                  <Actions
-                    item={item}
-                    onFallback={() => {
-                      expand(item);
-                      setPrompt(true);
-                    }}
-                  />
-                  {opened && (
+                  <div className="actions">
+                    <CopyPrompt
+                      item={item}
+                      onFallback={() => setPrompt(item)}
+                    />
+                    <DownloadSource item={item} />
                     <button
-                      className="square"
-                      aria-label="Read prompt"
-                      onClick={() => setPrompt(true)}
+                      aria-label={"Read prompt for " + item.name}
+                      title="Read prompt"
+                      onClick={() => setPrompt(item)}
                     >
                       <FileText />
                     </button>
-                  )}
+                    <button
+                      className="pin"
+                      title={marked ? "Remove bookmark" : "Save"}
+                      aria-label={"Save " + item.name}
+                      aria-pressed={marked}
+                      onClick={() => toggle(item.id)}
+                    >
+                      <Bookmark fill={marked ? "currentColor" : "none"} />
+                    </button>
+                    <a
+                      title="Open full preview"
+                      href={preview(item)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={"Open full preview of " + item.name}
+                    >
+                      <ArrowUpRight />
+                    </a>
+                  </div>
+                  {opened && <p>{item.hint}</p>}
                 </div>
               </article>
             );
@@ -523,7 +679,8 @@ export default function App() {
             <h3>01&emsp;Preview a component</h3>
             <p>
               Select a card or title to try the component in place. Use the
-              arrow in the preview to open it in a separate tab.
+              Props panel to adjust the live preview. Reset restores defaults.
+              Downloads include the original defaults.
             </p>
             <h3>02&emsp;Recreate it from the prompt</h3>
             <p>
@@ -545,14 +702,9 @@ export default function App() {
           </div>
         </Modal>
       )}
-      {active && prompt && (
-        <Modal title={active.name + " prompt"} onClose={() => setPrompt(false)}>
-          <textarea
-            readOnly
-            aria-label="Component prompt"
-            onFocus={(e) => e.target.select()}
-            value={promptFor(active)}
-          />
+      {prompt && (
+        <Modal title={prompt.name + " prompt"} onClose={() => setPrompt(null)}>
+          <PromptReader key={prompt.id} item={prompt} />
         </Modal>
       )}
     </Site>

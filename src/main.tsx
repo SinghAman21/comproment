@@ -10,10 +10,10 @@ const isLibrary = () => /^\/comproments\/?$/.test(location.pathname);
 let revision = 0;
 let destination = location.pathname;
 
-function render(Page: ComponentType) {
+function render(Page: ComponentType, props = {}) {
   root.render(
     <StrictMode>
-      <Page />
+      <Page {...props} />
     </StrictMode>,
   );
 }
@@ -60,7 +60,14 @@ async function navigate(transition: boolean) {
 if (entry) {
   document.title = entry.name;
   import(`./registry/${entry.id}/App.tsx`)
-    .then(({ default: App }) => render(App))
+    .then(({ default: App }) => {
+      if (window.parent !== window) {
+        window.addEventListener("preview-props", (event) => {
+          render(App, (event as CustomEvent).detail);
+        });
+      }
+      render(App);
+    })
     .catch(failed);
 } else {
   void navigate(false);

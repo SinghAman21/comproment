@@ -6,12 +6,10 @@ import {
   CarouselContent,
   type CarouselApi,
 } from "./carousel";
-import { buttonVariants } from "./button";
 import { projects } from "./projects";
 import { mountGallery } from "./gallery";
 import "./App.css";
 
-const link = buttonVariants({ variant: "link", className: "action" });
 const options = {
   align: "center",
   containScroll: false,
@@ -21,7 +19,13 @@ const options = {
   watchDrag: () => !document.querySelector("main[data-detail]"),
 } as const;
 
-export default function App() {
+export default function App({
+  sliceHeight = 31,
+  wave = 1,
+}: {
+  sliceHeight?: number;
+  wave?: number;
+}) {
   const root = useRef<HTMLElement>(null);
   const [api, setApi] = useState<CarouselApi>();
   const [index, select] = useState(0);
@@ -33,42 +37,11 @@ export default function App() {
   return (
     <main
       ref={root}
+      data-height={sliceHeight}
+      data-wave={wave}
       className="relative h-dvh overflow-hidden uppercase select-none"
     >
-      <header className="absolute inset-x-0 top-[4%] z-10 flex items-center justify-between">
-        <svg
-          viewBox="0 0 100 40"
-          className="w-[max(68px,4.2vw)] h-[4dvh]"
-          preserveAspectRatio="none"
-          aria-label="Aristide"
-          role="img"
-        >
-          <text
-            x="0"
-            y="38"
-            fontSize="43"
-            textLength="100"
-            lengthAdjust="spacingAndGlyphs"
-          >
-            ARISTIDE
-          </text>
-        </svg>
-        <div className="ruler" aria-hidden="true">
-          {projects.map((p, i) => (
-            <span key={i}>
-              {index === i && (
-                <b>
-                  {p.index} <i /> {projects.length}
-                </b>
-              )}
-            </span>
-          ))}
-        </div>
-        <a className={link} href="https://aristidebenoist.com/">
-          About
-        </a>
-      </header>
-      <Carousel opts={options} setApi={setApi} aria-label="Selected projects">
+      <Carousel opts={options} setApi={setApi} aria-label="Photo filmstrip">
         <CarouselContent className="ml-0 h-dvh">
           {projects.map((p) => (
             <CarouselItem
@@ -76,7 +49,7 @@ export default function App() {
               className="pl-0 relative basis-(--pitch)"
             >
               <button
-                aria-label={p.client}
+                aria-label={p.alt}
                 className="absolute top-1/2 -translate-y-1/2 focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 <img
@@ -95,6 +68,17 @@ export default function App() {
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none invisible"
       >
+        <div className="ruler" aria-hidden="true">
+          {projects.map((p, i) => (
+            <span key={i}>
+              {index === i && (
+                <b>
+                  {p.index} <i /> {projects.length}
+                </b>
+              )}
+            </span>
+          ))}
+        </div>
         <h1 aria-label={project.client}>
           {project.title.split("/").map((line, row) =>
             line
@@ -140,7 +124,7 @@ export default function App() {
           </dl>
           <p>{project.summary}</p>
           <a
-            className={link}
+            className="action"
             href={project.url}
             target="_blank"
             rel="noreferrer"
@@ -149,18 +133,6 @@ export default function App() {
           </a>
         </div>
       </section>
-      <footer className="absolute inset-x-0 bottom-[4%] flex justify-between items-end pointer-events-none">
-        <p>
-          Independent developer
-          <br />
-          Available Dec. 2020
-        </p>
-        <nav className="text-right pointer-events-auto">
-          <a href="mailto:hello@aristidebenoist.com">Email</a>
-          <a href="https://www.instagram.com/aristidebenoist/">Instagram</a>
-          <a href="https://x.com/AristideBenoist">Twitter</a>
-        </nav>
-      </footer>
     </main>
   );
 }

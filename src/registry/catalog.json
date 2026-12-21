@@ -20,7 +20,6 @@
     "hint": "Scroll or drag to browse. Click an image to expand it.",
     "dependencies": [
       "@fontsource/anton",
-      "class-variance-authority",
       "tailwind-merge",
       "embla-carousel-react",
       "gsap",
@@ -29,5 +28,12 @@
       "@tailwindcss/vite",
       "tailwindcss"
     ]
+  },
+  {
+    "id": "keyboard",
+    "name": "Mechanical Keyboard",
+    "category": "Inputs",
+    "hint": "Press a key or use Tab and Space to feel the rebound.",
+    "dependencies": []
   }
 ]

@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 
-type DotsProps = { dark: boolean };
+type DotsProps = { dark: boolean; spacing?: number; radius?: number };
 
-export default function Dots({ dark }: DotsProps) {
+export default function Dots({ dark, spacing = 24, radius = 200 }: DotsProps) {
+  spacing = Math.max(1, spacing);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   useLayoutEffect(() => {
@@ -13,7 +14,6 @@ export default function Dots({ dark }: DotsProps) {
     el.classList.add("ready");
     const fine = matchMedia("(pointer: fine) and (hover: hover)");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const radius = 200;
     const clearRadius = 14;
     const active = new Map<
       number,
@@ -53,9 +53,9 @@ export default function Dots({ dark }: DotsProps) {
       const dt = Math.min(60, now - last);
       last = now;
       if (inside) {
-        const col = Math.floor(px / 24),
-          row = Math.floor(py / 24);
-        const reach = Math.ceil(radius / 24) + 1;
+        const col = Math.floor(px / spacing),
+          row = Math.floor(py / spacing);
+        const reach = Math.ceil(radius / spacing) + 1;
         for (
           let j = Math.max(row - reach, 0);
           j <= Math.min(row + reach, rows - 1);
@@ -68,8 +68,8 @@ export default function Dots({ dark }: DotsProps) {
           ) {
             const key = j * cols + i;
             if (active.has(key)) continue;
-            const x = 12 + i * 24,
-              y = 12 + j * 24;
+            const x = (i + 0.5) * spacing,
+              y = (j + 0.5) * spacing;
             if (Math.hypot(x - px, y - py) < radius)
               active.set(key, { x, y, dx: 0, dy: 0, strength: 0 });
           }
@@ -147,10 +147,11 @@ export default function Dots({ dark }: DotsProps) {
       rest.width = el.width;
       rest.height = el.height;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      cols = Math.ceil(el.clientWidth / 24);
-      rows = Math.ceil(el.clientHeight / 24);
+      cols = Math.ceil(el.clientWidth / spacing);
+      rows = Math.ceil(el.clientHeight / spacing);
       for (let j = 0; j < rows; j++)
-        for (let i = 0; i < cols; i++) dot(12 + i * 24, 12 + j * 24, 0);
+        for (let i = 0; i < cols; i++)
+          dot((i + 0.5) * spacing, (j + 0.5) * spacing, 0);
       restCtx.drawImage(el, 0, 0);
       resolution?.removeEventListener("change", reset);
       resolution = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
@@ -199,6 +200,6 @@ export default function Dots({ dark }: DotsProps) {
       resolution?.removeEventListener("change", reset);
       cancelAnimationFrame(frame);
     };
-  }, [dark]);
+  }, [dark, radius, spacing]);
   return <canvas ref={canvas} className="dots" aria-hidden="true" />;
 }

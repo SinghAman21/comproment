@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+  --ink: #1b1c19;
+  --sheet: #f8f7f1;
+  --orange: #ff591e;
+  --mono: monospace;
+  background: var(--sheet);
+}
+#root {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+.machine {
+  width: 125vw;
+  max-height: 95dvh;
+}
