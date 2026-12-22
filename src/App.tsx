@@ -224,9 +224,11 @@ function LivePreview({ item, close }: { item: Item; close: () => void }) {
       <section className="props" aria-label="Live props">
         <div>
           <SlidersHorizontal /> Props
-          <button onClick={() => setValues({})}>
-            <RotateCcw /> Reset
-          </button>
+          {controls[item.id]?.length > 0 && (
+            <button onClick={() => setValues({})}>
+              <RotateCcw /> Reset
+            </button>
+          )}
         </div>
         {controls[item.id]?.map(
           ({ name, description, value, min, max, step, unit }) => {

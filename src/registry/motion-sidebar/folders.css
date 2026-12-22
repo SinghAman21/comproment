@@ -20,6 +20,7 @@ body:has(> #root > .folder-rail) { margin: 0; background: #f3f6fa; }
   box-shadow: 0 8px 32px #1023440d, 0 0 0 1px #1023440b;
   font: 14px/1.4 system-ui, sans-serif;
 }
+.folder-create input::placeholder { color: var(--muted-foreground); }
 .folder-rail, .folder-rail * { box-sizing: border-box; }
 .folder-rail h2 { margin: 0 0 8px 10px; color: var(--muted-foreground); font-size: 13px; }
 .folder-rail button, .folder-rail input { font: inherit; border: 0; background: transparent; color: inherit; padding: 0; }
@@ -56,7 +57,7 @@ body:has(> #root > .folder-rail) { margin: 0; background: #f3f6fa; }
   border: 0; background: transparent; outline: none; box-shadow: none;
 }
 .folder-create .btn {
-  width: 28px; height: 28px; border-radius: 50%; color: white; background: var(--primary);
+  width: 28px; height: 28px; border-radius: 50%; color: white; background: #0964dc;
   opacity: 1; transform-origin: center;
   transition: opacity 130ms ease-out, transform 210ms cubic-bezier(.22, 1.45, .36, 1);
 }

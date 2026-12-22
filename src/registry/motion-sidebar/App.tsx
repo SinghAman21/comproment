@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Check, Folder, Inbox } from "lucide-react";
 import { MotionGroup } from "./MotionGroup";
 import { track } from "./track";
-import VideoSidebar from "./VideoSidebar";
 import "./folders.css";
 
-export default function App({ videoNavigation = false }: { videoNavigation?: boolean }) {
+export default function App() {
   const [folders, setFolders] = useState([
     { name: "Design", count: 12 },
     { name: "Reading", count: 8 },
@@ -14,7 +13,6 @@ export default function App({ videoNavigation = false }: { videoNavigation?: boo
   const [active, select] = useState("Reading");
   const [name, setName] = useState("");
   const [message, announce] = useState("");
-  if (videoNavigation) return <VideoSidebar />;
 
   const draft = name.trim();
   function row(label: string, count: number) {

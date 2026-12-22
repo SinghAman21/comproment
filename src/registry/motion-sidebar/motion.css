@@ -1,5 +1,4 @@
 .ms-row:focus-visible { outline: 2px solid #91caff; outline-offset: -3px; }
-.motion-sidebar .ms-row[aria-current] { --base: #242424; --hover: #333; font-weight: 600; }
 
 .ms-row::before, .ms-row::after {
   content: "";
