@@ -1,0 +1,112 @@
+.ms-row:focus-visible { outline: 2px solid #91caff; outline-offset: -3px; }
+.motion-sidebar .ms-row[aria-current] { --base: #242424; --hover: #333; font-weight: 600; }
+
+.ms-row::before, .ms-row::after {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--base, transparent);
+  transition: transform 210ms ease-out, background-color 220ms, opacity 220ms;
+}
+
+.ms-row::after {
+  opacity: 0;
+  background: radial-gradient(ellipse 110px 75px at var(--spot, 50%) 50%, var(--glow, #ffffff13), transparent);
+}
+
+@media (hover: hover) {
+  .ms-row:hover:not(:has(.ms-arrow:hover))::before {
+    background-color: var(--hover, #262626);
+    transform: scale(1.03, 1.05);
+  }
+  .ms-row:hover:not(:has(.ms-arrow:hover))::after {
+    opacity: 1;
+    transform: scale(1.03, 1.05);
+  }
+  .ms-arrow:hover { background: #404040; }
+}
+
+.ms-row:active:not(:has(.ms-arrow:hover))::after {
+  opacity: 1;
+  transform: none;
+  background: radial-gradient(ellipse 120px 55px, #ff91b84d, transparent);
+  transition-duration: 50ms;
+}
+
+.ms-row[aria-current]:focus::before { animation: ms-select 520ms ease-out; }
+@keyframes ms-select {
+  from { background-color: var(--flash, #593f4a); }
+}
+
+.ms-arrow {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: background-color 160ms;
+}
+
+.ms-arrow svg { transition: transform 260ms ease-in-out; }
+[aria-expanded="true"] > .ms-arrow svg { transform: rotate(-180deg); transition-duration: 420ms; }
+
+.ms-children {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 460ms linear(0, .04 15%, .21 25%, .39 43%, .61 53%, .92 62%, .96 73%, 1);
+}
+
+.ms-children[inert] {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms linear(0, .04 17%, .34 36%, .5 48%, .9 68%, .96 81%, 1);
+}
+
+.ms-children > div {
+  position: relative;
+  overflow: hidden;
+  padding-left: 17px;
+}
+
+.ms-children > div::before {
+  content: "";
+  position: absolute;
+  inset: 1px auto 21px 15px;
+  width: 8px;
+  border: solid #404040;
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 8px;
+}
+
+.ms-guide {
+  position: absolute;
+  inset: 0 auto auto 15px;
+  z-index: 1;
+  pointer-events: none;
+  width: 8px;
+  height: 0;
+  overflow: hidden;
+}
+
+.ms-guide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: solid var(--primary, #65aaff);
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 8px;
+}
+
+.ms-children > div > div { transition: opacity 150ms 90ms; }
+.ms-children > div > div:nth-child(2) { transition-delay: 170ms; }
+.ms-children > div > div:nth-child(3) { transition-delay: 225ms; }
+.ms-children[inert] > div > div { opacity: 0; transition: opacity 105ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-row, .ms-row::before, .ms-row::after, .ms-arrow, .ms-arrow svg, .ms-children, .ms-children > div > div {
+    animation: none !important;
+    transition: none !important;
+  }
+}

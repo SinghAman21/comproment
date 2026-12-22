@@ -35,5 +35,12 @@
     "category": "Inputs",
     "hint": "Press a key or use Tab and Space to feel the rebound.",
     "dependencies": []
+  },
+  {
+    "id": "motion-sidebar",
+    "name": "Motion Sidebar",
+    "category": "Navigation",
+    "hint": "Select a folder or type a name and press Enter. Demo folders reset on reload.",
+    "dependencies": ["lucide-react"]
   }
 ]

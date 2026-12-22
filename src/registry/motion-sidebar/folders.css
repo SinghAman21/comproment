@@ -1,0 +1,80 @@
+body:has(> #root > .folder-rail) { margin: 0; background: #f3f6fa; }
+#root:has(> .folder-rail) { min-height: 100dvh; display: grid; place-items: center; }
+.folder-rail {
+  --primary: #0964dc;
+  --secondary: #e8f3ff;
+  --muted: #f4f7fa;
+  --muted-foreground: #546478;
+  --foreground: #101924;
+  --input: #c6d1df;
+  --border: #dfe6ee;
+  --ease: cubic-bezier(.22,1,.36,1);
+  --hover: var(--muted);
+  --glow: #0964dc18;
+  --flash: #c9e1ff;
+  background: white;
+  color: var(--foreground);
+  width: min(280px, 96vw);
+  padding: 18px;
+  border-radius: 22px;
+  box-shadow: 0 8px 32px #1023440d, 0 0 0 1px #1023440b;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.folder-rail, .folder-rail * { box-sizing: border-box; }
+.folder-rail h2 { margin: 0 0 8px 10px; color: var(--muted-foreground); font-size: 13px; }
+.folder-rail button, .folder-rail input { font: inherit; border: 0; background: transparent; color: inherit; padding: 0; }
+.folder-rail button { cursor: pointer; }
+.folder-rail svg { flex: none; }
+.folder-rail .ms-row {
+  position: relative; isolation: isolate; display: flex; align-items: center;
+  width: 100%; min-height: 44px; gap: 10px; padding: 6px 10px;
+  border-radius: 22px; text-align: left; overflow-wrap: anywhere;
+}
+.folder-rail .ms-row small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.folder-rail .ms-row[aria-current] { color: var(--primary); font-weight: 600; }
+.folder-rail .ms-children svg { fill: currentColor; color: #3990fa; }
+.folder-rail .ms-children > div > div:nth-child(3n+1) .ms-row svg { color: #27ac8a; }
+.folder-rail .ms-children > div > div:nth-child(3n) .ms-row svg { color: #fa9252; }
+.folder-rail .folder-create svg { fill: none; color: inherit; }
+.folder-rail .folder-create .btn { display: grid; place-items: center; flex: none; }
+.folder-rail [role=status]:not(:empty) { color: #bc273b; margin: 8px 0 0 31px; }
+.folder-rail .ms-row[aria-current] { --base: var(--secondary); --hover: #deedff; }
+.folder-rail .ms-arrow:hover { background: var(--secondary); }
+.folder-rail .ms-children > div { padding-left: 31px; }
+.folder-rail .ms-children > div::before { border-color: var(--border); bottom: 22px; }
+.folder-rail .ms-children > div > div + div { margin-top: 4px; }
+.folder-create {
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 8px;
+  border: 2px dotted var(--input); border-radius: .9rem; color: var(--muted-foreground);
+  transition: border-color 180ms, background-color 180ms;
+}
+.folder-create:hover, .folder-create:focus-within {
+  border-color: var(--primary); background: var(--muted); color: var(--primary);
+}
+.folder-create input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; color: var(--foreground);
+  border: 0; background: transparent; outline: none; box-shadow: none;
+}
+.folder-create .btn {
+  width: 28px; height: 28px; border-radius: 50%; color: white; background: var(--primary);
+  opacity: 1; transform-origin: center;
+  transition: opacity 130ms ease-out, transform 210ms cubic-bezier(.22, 1.45, .36, 1);
+}
+.folder-create .btn[aria-hidden=true] {
+  pointer-events: none; opacity: 0; transform: translateX(3px) scale(.78);
+  transition: opacity 110ms ease-in, transform 140ms cubic-bezier(.4, 0, .8, .4);
+}
+@media (hover: hover) and (pointer: fine) {
+  .folder-create .btn:enabled:hover { transform: scale(1.05); }
+}
+.folder-create .btn:enabled:active { transform: scale(.94); transition: transform 90ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .folder-create .btn { transition: none; transform: none !important; }
+}
+.folder-added { display: grid; grid-template-rows: 1fr; animation: folder-in 300ms var(--ease); }
+.folder-added > div { overflow: clip; min-height: 0; }
+@keyframes folder-in {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .folder-rail * { animation: none !important; transition: none !important; } }

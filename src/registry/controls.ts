@@ -8,6 +8,9 @@ export type Control = {
   unit?: string;
 };
 export const controls: Record<string, Control[]> = {
+  "motion-sidebar": [
+    { name: "videoNavigation", value: false, description: "Switch from folders to the video navigation example." },
+  ],
   "hanging-id": [
     {
       name: "name",
