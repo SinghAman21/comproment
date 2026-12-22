@@ -9,7 +9,7 @@ import { track } from "./track";
 // Folder routes can remount the sidebar. Carry only the outgoing tip position.
 let outgoing: { key: string; height: number; time: number } | undefined;
 
-function Guide({ continuityKey }: { continuityKey?: string }) {
+function Guide({ children, continuityKey }: { children: ReactNode; continuityKey?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -35,12 +35,22 @@ function Guide({ continuityKey }: { continuityKey?: string }) {
       const row = current?.getBoundingClientRect();
       const end = row ? row.top - list.getBoundingClientRect().top + row.height / 2 : 0;
       if (handoff === undefined && Math.abs(parseFloat(line.style.height) - end) < .01) return;
-      const from = handoff ?? (line.style.height ? line.getBoundingClientRect().height : end);
+      const visible = Math.max(0, line.getBoundingClientRect().bottom - list.getBoundingClientRect().top);
+      const from = handoff ?? (line.style.height ? visible : end);
       handoff = undefined;
       line.getAnimations().forEach(animation => animation.cancel());
       line.style.height = end + "px";
       const distance = end - from;
       if (Math.abs(distance) < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      // Slide the intact curve past the list’s clipped top edge.
+      if (!current) {
+        line.animate([
+          { height: from + "px", transform: "translateY(0)" },
+          { height: from + "px", transform: "translateY(calc(-100% - 2px))" },
+        ], { duration: 200, easing: "cubic-bezier(.4, 0, .7, 1)" });
+        return;
+      }
 
       const kick = Math.sign(distance) * Math.min(4, Math.abs(distance) * .09);
       line.animate([
@@ -59,7 +69,7 @@ function Guide({ continuityKey }: { continuityKey?: string }) {
     return () => observer.disconnect();
   });
 
-  return <span className="ms-guide" aria-hidden ref={ref} />;
+  return <div>{children}<span className="ms-guide" aria-hidden ref={ref} /></div>;
 }
 
 export function MotionGroup({ label, children, continuityKey, defaultOpen = true }: {
@@ -78,7 +88,7 @@ export function MotionGroup({ label, children, continuityKey, defaultOpen = true
         <span className="ms-arrow"><ChevronDown size={20} aria-hidden /></span>
       </button>
       <div id={target} className="ms-children" inert={!open} aria-hidden={!open}>
-        <div>{children}<Guide continuityKey={continuityKey} /></div>
+        <Guide continuityKey={continuityKey}>{children}</Guide>
       </div>
     </>
   );
